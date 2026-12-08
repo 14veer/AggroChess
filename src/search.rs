@@ -810,7 +810,7 @@ pub fn sac_params_for(board: &Board) -> SacParams {
 }
 
 /// Attack units (knight/bishop/rook 1, queen 2) aimed at the king for the full sacrifice bonus.
-pub static SAC_FULL_UNITS: AtomicI32 = AtomicI32::new(3);
+pub static SAC_FULL_UNITS: AtomicI32 = AtomicI32::new(4);
 
 /// Search sacrifice candidates at the root one ply deeper.
 pub static SAC_VERIFY: AtomicBool = AtomicBool::new(false);
