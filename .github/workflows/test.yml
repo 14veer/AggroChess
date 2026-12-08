@@ -1,0 +1,59 @@
+name: Test my engine
+
+on:
+  workflow_dispatch:
+
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Get my version
+        uses: actions/checkout@v4
+        with:
+          path: new
+
+      - name: Get the original version
+        uses: actions/checkout@v4
+        with:
+          repository: PhelRin/AggroChess
+          ref: 4a2236f
+          fetch-depth: 0
+          path: old
+
+      - name: Build both engines
+        run: |
+          (cd new && cargo build --release)
+          (cd old && cargo build --release)
+
+      - name: Get the match runner
+        run: |
+          git clone --depth 1 --branch v1.8.3-alpha https://github.com/Disservin/fastchess
+          make -C fastchess -j4
+
+      - name: Play 100 games
+        run: |
+          for line in \
+            "1. e4 e5 2. Nf3 Nc6" "1. e4 c5 2. Nf3 d6" "1. e4 e6 2. d4 d5" "1. e4 c6 2. d4 d5" \
+            "1. d4 d5 2. c4 e6" "1. d4 Nf6 2. c4 g6" "1. d4 Nf6 2. c4 e6" "1. c4 e5 2. Nc3 Nf6" \
+            "1. Nf3 d5 2. g3 Nf6" "1. e4 d6 2. d4 Nf6"
+          do printf '[Result "*"]\n\n%s *\n\n' "$line"; done > openings.pgn
+          ./fastchess/fastchess \
+            -engine cmd=new/target/release/aggro_chess name=Mine \
+            -engine cmd=old/target/release/aggro_chess name=Original \
+            -each tc=10+0.1 option.Threads=1 \
+            -openings file=openings.pgn format=pgn order=sequential \
+            -rounds 50 -games 2 -repeat -concurrency 2 \
+            -pgnout file=games.pgn | tee result.txt
+
+      - name: Show the result
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 15 result.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the games
+        uses: actions/upload-artifact@v4
+        with:
+          name: games
+          path: games.pgn
