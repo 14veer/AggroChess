@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: PhelRin/AggroChess
-          ref: 4a2236f
+          ref: 4a2236f2362f0966a28481be9e5c9e31e14eba74
           fetch-depth: 0
           path: old
 
